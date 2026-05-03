@@ -2,31 +2,41 @@ import datetime
 import yfinance as yf
 import pandas as pd
 
-TICKERS = {
+AVAILABLE_TICKERS = {
     "PETR4": "PETR4.SA",
     "ITUB4": "ITUB4.SA",
     "VALE3": "VALE3.SA",
+    "BBDC4": "BBDC4.SA",
+    "BBAS3": "BBAS3.SA",
+    "ABEV3": "ABEV3.SA",
+    "WEGE3": "WEGE3.SA",
+    "RENT3": "RENT3.SA",
+    "GGBR4": "GGBR4.SA",
+    "SUZB3": "SUZB3.SA",
 }
 
+DEFAULT_TICKERS = ["PETR4", "ITUB4", "VALE3"]
 
-def fetch_stocks(year: int):
+
+def fetch_stocks(year: int, tickers: list):
     start = f"{year}-01-01"
     today = datetime.date.today()
     end = today.strftime("%Y-%m-%d") if year >= today.year else f"{year}-12-31"
 
-    raw = yf.download(
-        list(TICKERS.values()),
-        start=start,
-        end=end,
-        auto_adjust=True,
-        progress=False,
-    )
-    close = raw["Close"].copy()
-    close.columns = list(TICKERS.keys())
-    close = close.dropna(how="all")
+    yahoo_tickers = [AVAILABLE_TICKERS[t] for t in tickers]
 
-    volume = raw["Volume"].copy()
-    volume.columns = list(TICKERS.keys())
+    if len(yahoo_tickers) == 1:
+        raw = yf.download(yahoo_tickers[0], start=start, end=end, auto_adjust=True, progress=False)
+        close = raw[["Close"]].rename(columns={"Close": tickers[0]})
+        volume = raw[["Volume"]].rename(columns={"Volume": tickers[0]})
+    else:
+        raw = yf.download(yahoo_tickers, start=start, end=end, auto_adjust=True, progress=False)
+        close = raw["Close"].copy()
+        close.columns = tickers
+        volume = raw["Volume"].copy()
+        volume.columns = tickers
+
+    close = close.dropna(how="all")
     volume = volume.dropna(how="all")
 
     return close, volume

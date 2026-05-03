@@ -37,6 +37,61 @@
     }
     .year-select:focus { outline: 2px solid #3b82f6; }
 
+    .ticker-bar {
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      padding: .6rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+    .ticker-bar .bar-label {
+      color: #94a3b8;
+      font-size: .78rem;
+      font-weight: 600;
+      white-space: nowrap;
+      margin-right: .25rem;
+    }
+    .ticker-chip {
+      display: inline-flex;
+      align-items: center;
+      background: #334155;
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: .22rem .7rem;
+      font-size: .78rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: background .15s, color .15s;
+      border: 2px solid transparent;
+    }
+    .ticker-chip input[type="checkbox"] { display: none; }
+    .ticker-chip.checked {
+      background: var(--chip-color);
+      color: #fff;
+      font-weight: 700;
+    }
+    .ticker-chip.disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+    .apply-btn {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: .28rem .85rem;
+      font-size: .78rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-left: .5rem;
+      transition: background .15s;
+    }
+    .apply-btn:hover:not(:disabled) { background: #2563eb; }
+    .apply-btn:disabled { background: #475569; cursor: not-allowed; }
+
     main {
       max-width: 1400px;
       margin: 0 auto;
@@ -122,13 +177,28 @@
   </select>
 </header>
 
+<section class="ticker-bar">
+  <form method="get" action="/" id="ticker-form">
+    <input type="hidden" name="year" value="{{ year }}">
+    <span class="bar-label">Ações (máx. 3):</span>
+    {% for t in available_tickers %}
+    <label class="ticker-chip{% if t in selected_tickers %} checked{% endif %}"
+           style="--chip-color: {{ ticker_colors[t] }}"
+           data-ticker="{{ t }}">
+      <input type="checkbox" name="t" value="{{ t }}"{% if t in selected_tickers %} checked{% endif %}>
+      {{ t }}
+    </label>
+    {% endfor %}
+    <button type="submit" class="apply-btn" id="apply-btn">Aplicar</button>
+  </form>
+</section>
+
 <main>
 
   <!-- Métricas -->
   <div class="metrics-grid">
-    {% set card_colors = {"PETR4": "#2563eb", "ITUB4": "#ea580c", "VALE3": "#16a34a"} %}
     {% for ticker, m in metrics.items() %}
-    <div class="metric-card" style="--color: {{ card_colors[ticker] }}">
+    <div class="metric-card" style="--color: {{ ticker_colors[ticker] }}">
       <h3>{{ ticker }}</h3>
       <div class="metric-row">
         <span class="label">Retorno total</span>
@@ -186,6 +256,36 @@
 <footer>
   Dados via <a href="https://finance.yahoo.com" target="_blank">Yahoo Finance</a> (yfinance) &bull; Gerado com Python / Flask / Plotly
 </footer>
+
+<script>
+(function () {
+  const chips = [...document.querySelectorAll('.ticker-chip')];
+
+  function sync() {
+    const checkedCount = chips.filter(c => c.querySelector('input').checked).length;
+    chips.forEach(chip => {
+      const cb = chip.querySelector('input');
+      chip.classList.toggle('checked', cb.checked);
+      const shouldDisable = !cb.checked && checkedCount >= 3;
+      cb.disabled = shouldDisable;
+      chip.classList.toggle('disabled', shouldDisable);
+    });
+    document.getElementById('apply-btn').disabled = checkedCount === 0;
+  }
+
+  chips.forEach(chip => {
+    chip.addEventListener('click', e => {
+      e.preventDefault();
+      const cb = chip.querySelector('input');
+      if (cb.disabled) return;
+      cb.checked = !cb.checked;
+      sync();
+    });
+  });
+
+  sync();
+})();
+</script>
 
 </body>
 </html>
