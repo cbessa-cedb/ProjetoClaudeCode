@@ -1,3 +1,4 @@
+import datetime
 import yfinance as yf
 import pandas as pd
 
@@ -7,15 +8,16 @@ TICKERS = {
     "VALE3": "VALE3.SA",
 }
 
-START = "2025-01-01"
-END = "2025-12-31"
 
+def fetch_stocks(year: int):
+    start = f"{year}-01-01"
+    today = datetime.date.today()
+    end = today.strftime("%Y-%m-%d") if year >= today.year else f"{year}-12-31"
 
-def fetch_stocks():
     raw = yf.download(
         list(TICKERS.values()),
-        start=START,
-        end=END,
+        start=start,
+        end=end,
         auto_adjust=True,
         progress=False,
     )

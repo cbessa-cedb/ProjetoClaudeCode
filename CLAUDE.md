@@ -17,6 +17,26 @@ flask run
 
 There are no tests or linter configurations in this project.
 
+## GitHub Repository
+
+Repository: https://github.com/cbessa-cedb/ProjetoClaudeCode
+
+Every time Claude finishes a response that modifies files, a `Stop` hook in `.claude/settings.json` automatically runs:
+1. Checks for uncommitted changes (`git status --porcelain`)
+2. Stages all changes (`git add -A`)
+3. Commits with message `Auto-update: YYYY-MM-DD HH:mm:ss`
+4. Pushes to `origin/master`
+
+To push manually:
+```powershell
+cd "d:\Claude\ProjetoClaudeCode"
+git add -A
+git commit -m "mensagem"
+git push
+```
+
+Prerequisites already installed: `git`, `gh` (GitHub CLI). Authentication is stored in the system keyring for user `cbessa-cedb`.
+
 ## Architecture
 
 This is a Flask dashboard for Brazilian stock data (PETR4, ITUB4, VALE3) covering 2025, fetched from Yahoo Finance.

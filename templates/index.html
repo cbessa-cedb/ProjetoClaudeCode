@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard de Ações 2025</title>
+  <title>Dashboard de Ações {{ year }}</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -24,6 +24,18 @@
     }
     header h1 { font-size: 1.4rem; font-weight: 700; }
     header span { font-size: 0.85rem; color: #94a3b8; }
+
+    .year-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: .3rem .6rem;
+      font-size: .9rem;
+      cursor: pointer;
+      margin-left: auto;
+    }
+    .year-select:focus { outline: 2px solid #3b82f6; }
 
     main {
       max-width: 1400px;
@@ -101,8 +113,13 @@
 <body>
 
 <header>
-  <h1>Dashboard de Ações — 2025</h1>
-  <span>PETR4 &bull; ITUB4 &bull; VALE3 &nbsp;|&nbsp; <a href="/refresh" style="color:#94a3b8;">Atualizar dados</a></span>
+  <h1>Dashboard de Ações — {{ year }}</h1>
+  <span>PETR4 &bull; ITUB4 &bull; VALE3 &nbsp;|&nbsp; <a href="/refresh?year={{ year }}" style="color:#94a3b8;">Atualizar dados</a></span>
+  <select class="year-select" onchange="window.location='/?year='+this.value">
+    {% for y in available_years %}
+    <option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>
+    {% endfor %}
+  </select>
 </header>
 
 <main>

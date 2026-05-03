@@ -1,4 +1,4 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 import plotly.graph_objects as go
 import plotly.offline as pyo
 from data import fetch_stocks, calc_returns, calc_metrics
@@ -6,19 +6,21 @@ from data import fetch_stocks, calc_returns, calc_metrics
 app = Flask(__name__)
 
 COLORS = {"PETR4": "#2563eb", "ITUB4": "#ea580c", "VALE3": "#16a34a"}
+AVAILABLE_YEARS = [2025, 2026]
 
 _cache = {}
 
 
-def load_data():
-    if "metrics" not in _cache:
-        _cache.clear()
-        close, volume = fetch_stocks()
-        _cache["close"] = close
-        _cache["volume"] = volume
-        _cache["returns"] = calc_returns(close)
-        _cache["metrics"] = calc_metrics(close)
-    return _cache
+def load_data(year: int):
+    if year not in _cache:
+        close, volume = fetch_stocks(year)
+        _cache[year] = {
+            "close": close,
+            "volume": volume,
+            "returns": calc_returns(close),
+            "metrics": calc_metrics(close),
+        }
+    return _cache[year]
 
 
 def _fig_to_div(fig):
@@ -78,20 +80,38 @@ def build_volume_chart(volume):
 
 @app.route("/")
 def index():
-    data = load_data()
+    try:
+        year = int(request.args.get("year", 2025))
+    except ValueError:
+        year = 2025
+    if year not in AVAILABLE_YEARS:
+        year = AVAILABLE_YEARS[-1]
+    data = load_data(year)
     charts = {
         "returns": build_returns_chart(data["returns"]),
         "price": build_price_chart(data["close"]),
         "volume": build_volume_chart(data["volume"]),
     }
-    return render_template("index.html", charts=charts, metrics=data["metrics"])
+    return render_template(
+        "index.html",
+        charts=charts,
+        metrics=data["metrics"],
+        year=year,
+        available_years=AVAILABLE_YEARS,
+    )
 
 
 @app.route("/refresh")
 def refresh():
-    _cache.clear()
-    load_data()
-    return '<p>Dados atualizados. <a href="/">Voltar</a></p>'
+    try:
+        year = int(request.args.get("year", 2025))
+    except ValueError:
+        year = 2025
+    if year not in AVAILABLE_YEARS:
+        year = AVAILABLE_YEARS[-1]
+    _cache.pop(year, None)
+    load_data(year)
+    return f'<p>Dados de {year} atualizados. <a href="/?year={year}">Voltar</a></p>'
 
 
 if __name__ == "__main__":
